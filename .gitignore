@@ -1,0 +1,9 @@
+# Environnement virtuel
+.venv/
+
+# Fichiers temporaires de Python
+__pycache__/
+*.pyc
+
+# Secrets : ne jamais envoyer sur GitHub
+.env
