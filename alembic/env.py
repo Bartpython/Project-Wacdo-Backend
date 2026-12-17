@@ -13,7 +13,7 @@ from app.database import DATABASE_URL, Base
 
 config.set_main_option("sqlalchemy.url", DATABASE_URL)
 
-import app.models  # charge tous les modèles (Category...) dans Base.metadata
+import app.models  # noqa: F401  (charge tous les modèles dans Base.metadata)
 
 # Interpret the config file for Python logging.
 # This line sets up loggers basically.
