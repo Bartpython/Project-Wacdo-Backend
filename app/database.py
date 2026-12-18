@@ -8,8 +8,10 @@ import os
 
 # load_dotenv lit le fichier .env et charge son contenu comme variables d'environnement
 from dotenv import load_dotenv
+
 # create_engine crée le "moteur", c'est-à-dire l'objet qui sait parler à la base
 from sqlalchemy import create_engine
+
 # DeclarativeBase : la classe de base des tables ; sessionmaker : fabrique des sessions
 from sqlalchemy.orm import DeclarativeBase, sessionmaker
 

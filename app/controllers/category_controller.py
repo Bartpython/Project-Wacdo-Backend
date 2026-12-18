@@ -8,15 +8,19 @@
 # HTTPException : permet de renvoyer une erreur HTTP (404, 409...)
 # status : contient les codes HTTP avec des noms lisibles (ex : status.HTTP_404_NOT_FOUND)
 from fastapi import HTTPException, status
+
 # select : sert à construire une requête de lecture (comme SELECT en SQL)
 from sqlalchemy import select
+
 # IntegrityError : l'erreur levée quand une règle de la base n'est pas respectée (ex : nom en double)
 from sqlalchemy.exc import IntegrityError
+
 # Session : le type de l'objet "db" (la conversation avec la base)
 from sqlalchemy.orm import Session
 
 # Le modèle Category (la table)
 from app.models.category import Category
+
 # Les schémas qui décrivent les données reçues pour créer et modifier
 from app.schemas.category import CategoryCreate, CategoryUpdate
 
