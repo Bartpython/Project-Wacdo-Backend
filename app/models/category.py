@@ -6,6 +6,7 @@
 
 # String permet d'indiquer qu'une colonne contient du texte (VARCHAR en SQL)
 from sqlalchemy import String
+
 # Mapped sert à indiquer le type Python d'une colonne ; mapped_column crée la colonne
 from sqlalchemy.orm import Mapped, mapped_column
 
