@@ -1,3 +1,12 @@
+# ============================================================
+# models/__init__.py : le fichier __init__.py transforme le dossier "models"
+# en "package" Python (un dossier que l'on peut importer).
+# Ici, il sert aussi à importer TOUS les modèles d'un coup,
+# pour qu'Alembic les trouve quand il fait "import app.models".
+# ============================================================
+
+# On importe le modèle Category pour qu'il soit enregistré dans Base.metadata
 from app.models.category import Category
 
+# __all__ liste ce qui est "public" dans ce package (ce qu'on a le droit d'importer depuis app.models)
 __all__ = ["Category"]
