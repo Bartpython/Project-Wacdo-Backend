@@ -2,7 +2,7 @@
 # controllers/category_controller.py : la LOGIQUE des catégories.
 # Le contrôleur contient les actions : lister, obtenir, créer, modifier, supprimer
 # (on appelle ça le CRUD : Create, Read, Update, Delete).
-# Les routes (plus tard) appelleront ces fonctions.
+# Les routes (dans routes/category_routes.py) appellent ces fonctions.
 # ============================================================
 
 # HTTPException : permet de renvoyer une erreur HTTP (404, 409...)
@@ -54,7 +54,14 @@ def obtenir_categorie(db: Session, category_id: int) -> Category:
 # CRÉER : ajouter une nouvelle catégorie
 def creer_categorie(db: Session, donnees: CategoryCreate) -> Category:
     # On crée un objet Category en Python avec les données reçues (pas encore en base)
-    categorie = Category(name=donnees.name, display_order=donnees.display_order,image_url=donnees.image_url,)
+    categorie = Category(
+        # Le nom reçu
+        name=donnees.name,
+        # L'ordre d'affichage reçu (0 si la borne ne l'a pas envoyé)
+        display_order=donnees.display_order,
+        # L'URL de l'image reçue (None si la borne ne l'a pas envoyée)
+        image_url=donnees.image_url,
+    )
     # On dit à la session : "prépare l'ajout de cet objet"
     db.add(categorie)
     # On essaie d'enregistrer
@@ -91,8 +98,11 @@ def modifier_categorie(db: Session, category_id: int, donnees: CategoryUpdate) -
     if donnees.display_order is not None:
         # ...on remplace l'ancien ordre
         categorie.display_order = donnees.display_order
+    # Si une nouvelle URL d'image a été envoyée...
     if donnees.image_url is not None:
+        # ...on remplace l'ancienne URL
         categorie.image_url = donnees.image_url
+
     # On essaie d'enregistrer les changements
     try:
         # On valide les modifications dans la base
