@@ -8,6 +8,8 @@
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
+from app.routes.category_routes import router as category_router
+
 # On crée l'application. La variable "app" représente toute notre API.
 app = FastAPI(
     # Le titre affiché dans la documentation automatique (http://127.0.0.1:8000/docs)
@@ -48,6 +50,9 @@ def accueil():
     # FastAPI transforme automatiquement ce dictionnaire Python en JSON
     return {"message": "Bienvenue sur l'API Wacdo"}
 
+# On ajoute le routeur des catégories à l'application
+app.include_router(category_router)
+
 
 # On importe "text", qui permet d'écrire une requête SQL brute (en texte)
 from sqlalchemy import text
@@ -66,3 +71,6 @@ def test_base():
         resultat = connexion.execute(text("SELECT current_database()"))
         # .scalar() récupère la première valeur du résultat (le nom de la base), qu'on renvoie en JSON
         return {"base_connectee": resultat.scalar()}
+
+
+app.include_router(category_router)
