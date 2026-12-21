@@ -37,7 +37,6 @@ opentelemetry-sdk==1.46.1
 opentelemetry-semantic-conventions==0.67b1
 protobuf==7.37.0
 psycopg==3.3.10
-psycopg-binary==3.3.10
 pydantic==2.14.4
 pydantic-extra-types==2.11.1
 pydantic-settings==2.16.4
