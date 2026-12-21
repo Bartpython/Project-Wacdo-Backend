@@ -22,6 +22,7 @@ class Category(Base):
     id: Mapped[int] = mapped_column(primary_key=True) # Un nombre entier, clé primaire, qui augmente tout seul
     name: Mapped[str] = mapped_column(String(50), unique=True) # Un texte de 50 caractères maximum
     display_order: Mapped[int] = mapped_column(default=0, server_default="0") # Un nombre entier, avec une valeur par défaut de 0
+    image_url: Mapped[str | None] = mapped_column(String(255))
     # Remarque : "default=0" est la valeur mise par Python,
     # "server_default='0'" est la valeur mise par PostgreSQL lui-même.
     # Mapped[int] sans "| None" veut dire que la colonne est obligatoire (NOT NULL).
