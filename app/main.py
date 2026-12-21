@@ -30,7 +30,6 @@ from app.database import engine
 # Le routeur des catégories (toutes les routes /categories), renommé category_router
 from app.routes.category_routes import router as category_router
 
-
 # ------------------------------------------------------------
 # 2. CRÉATION DE L'APPLICATION
 # ------------------------------------------------------------
