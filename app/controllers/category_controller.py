@@ -54,7 +54,7 @@ def obtenir_categorie(db: Session, category_id: int) -> Category:
 # CRÉER : ajouter une nouvelle catégorie
 def creer_categorie(db: Session, donnees: CategoryCreate) -> Category:
     # On crée un objet Category en Python avec les données reçues (pas encore en base)
-    categorie = Category(name=donnees.name, display_order=donnees.display_order)
+    categorie = Category(name=donnees.name, display_order=donnees.display_order,image_url=donnees.image_url,)
     # On dit à la session : "prépare l'ajout de cet objet"
     db.add(categorie)
     # On essaie d'enregistrer
@@ -91,7 +91,8 @@ def modifier_categorie(db: Session, category_id: int, donnees: CategoryUpdate) -
     if donnees.display_order is not None:
         # ...on remplace l'ancien ordre
         categorie.display_order = donnees.display_order
-
+    if donnees.image_url is not None:
+        categorie.image_url = donnees.image_url
     # On essaie d'enregistrer les changements
     try:
         # On valide les modifications dans la base
