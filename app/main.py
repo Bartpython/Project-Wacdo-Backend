@@ -1,14 +1,39 @@
 # ============================================================
 # main.py : le POINT D'ENTRÉE de l'API.
 # C'est ce fichier que l'on lance avec : fastapi dev app/main.py
+#
+# Organisation du fichier :
+#   1. Les imports (toujours en haut du fichier)
+#   2. La création de l'application FastAPI
+#   3. Le CORS (quels sites ont le droit d'appeler l'API)
+#   4. Le branchement des routeurs (les groupes de routes : catégories...)
+#   5. Les routes simples (accueil, test de la base)
 # ============================================================
 
-# Ligne 1 : on importe la classe FastAPI, qui sert à créer l'application web (l'API)
-# Ligne 2 : on importe le "middleware" CORS (un filtre qui décide quels sites ont le droit d'appeler l'API)
+
+# ------------------------------------------------------------
+# 1. LES IMPORTS
+# ------------------------------------------------------------
+
+# FastAPI : la classe qui sert à créer l'application web (l'API)
 from fastapi import FastAPI
+
+# CORSMiddleware : un "filtre" qui décide quels sites ont le droit d'appeler l'API
 from fastapi.middleware.cors import CORSMiddleware
 
+# text : permet d'écrire une requête SQL brute (en texte)
+from sqlalchemy import text
+
+# engine : le "moteur" (la connexion à PostgreSQL) défini dans database.py
+from app.database import engine
+
+# Le routeur des catégories (toutes les routes /categories), renommé category_router
 from app.routes.category_routes import router as category_router
+
+
+# ------------------------------------------------------------
+# 2. CRÉATION DE L'APPLICATION
+# ------------------------------------------------------------
 
 # On crée l'application. La variable "app" représente toute notre API.
 app = FastAPI(
@@ -20,7 +45,10 @@ app = FastAPI(
     version="0.1.0",
 )
 
-# --- CORS : les sites qui ont le droit d'appeler l'API (US40) ---
+
+# ------------------------------------------------------------
+# 3. CORS : les sites qui ont le droit d'appeler l'API (US40)
+# ------------------------------------------------------------
 # Par sécurité, un navigateur bloque les appels vers un autre site que celui de la page.
 # Cette liste dit au navigateur : "ces adresses-là ont le droit de m'appeler".
 ORIGINES_AUTORISEES = [
@@ -42,6 +70,21 @@ app.add_middleware(
 )
 
 
+# ------------------------------------------------------------
+# 4. LES ROUTEURS (groupes de routes rangés dans app/routes/)
+# ------------------------------------------------------------
+# On "branche" le routeur des catégories sur l'application :
+# toutes ses routes (/categories, /categories/{id}...) deviennent disponibles.
+# Important : on ne le fait qu'UNE seule fois, sinon les routes seraient enregistrées en double.
+app.include_router(category_router)
+
+# Plus tard, on ajoutera ici les autres routeurs (produits, commandes, utilisateurs...)
+
+
+# ------------------------------------------------------------
+# 5. LES ROUTES SIMPLES
+# ------------------------------------------------------------
+
 # "@app.get('/')" est un DÉCORATEUR : il dit "quand quelqu'un fait un GET sur l'adresse /,
 # exécute la fonction juste en dessous"
 @app.get("/")
@@ -49,16 +92,6 @@ app.add_middleware(
 def accueil():
     # FastAPI transforme automatiquement ce dictionnaire Python en JSON
     return {"message": "Bienvenue sur l'API Wacdo"}
-
-# On ajoute le routeur des catégories à l'application
-app.include_router(category_router)
-
-
-# On importe "text", qui permet d'écrire une requête SQL brute (en texte)
-from sqlalchemy import text
-
-# On importe le "moteur" (la connexion à PostgreSQL) défini dans database.py
-from app.database import engine
 
 
 # Route de test : GET sur /test-base pour vérifier que la base de données répond
@@ -71,6 +104,3 @@ def test_base():
         resultat = connexion.execute(text("SELECT current_database()"))
         # .scalar() récupère la première valeur du résultat (le nom de la base), qu'on renvoie en JSON
         return {"base_connectee": resultat.scalar()}
-
-
-app.include_router(category_router)
