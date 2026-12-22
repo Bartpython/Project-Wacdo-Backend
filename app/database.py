@@ -6,14 +6,21 @@
 # "os" est un module de Python qui permet de lire les variables d'environnement
 import os
 
+# Annotated permet d'ajouter une information en plus à un type (ici : "fourni par Depends")
+from typing import Annotated
+
 # load_dotenv lit le fichier .env et charge son contenu comme variables d'environnement
 from dotenv import load_dotenv
+
+# Depends : demande à FastAPI de fournir automatiquement quelque chose (ici, une session)
+from fastapi import Depends
 
 # create_engine crée le "moteur", c'est-à-dire l'objet qui sait parler à la base
 from sqlalchemy import create_engine
 
 # DeclarativeBase : la classe de base des tables ; sessionmaker : fabrique des sessions
-from sqlalchemy.orm import DeclarativeBase, sessionmaker
+# Session : le type de l'objet "db" (la conversation avec la base)
+from sqlalchemy.orm import DeclarativeBase, Session, sessionmaker
 
 # 1. Lire le fichier .env
 # On charge le fichier .env (il contient les infos secrètes, il n'est PAS envoyé sur GitHub)
@@ -50,3 +57,10 @@ def get_db():
     finally:
         # On ferme la session pour libérer la connexion
         db.close()
+
+
+# 6. Un raccourci pour demander une session dans une route
+# Annotated[Session, Depends(get_db)] veut dire :
+#   "ce paramètre est de type Session, et FastAPI doit le fournir en appelant get_db()"
+# Dans une route, on écrit simplement : db: SessionDep
+SessionDep = Annotated[Session, Depends(get_db)]
