@@ -7,6 +7,7 @@
 
 # On importe le modèle Category pour qu'il soit enregistré dans Base.metadata
 from app.models.category import Category
+from app.models.product import Product
 
 # __all__ liste ce qui est "public" dans ce package (ce qu'on a le droit d'importer depuis app.models)
-__all__ = ["Category"]
+__all__ = ["Category", "Product"]
