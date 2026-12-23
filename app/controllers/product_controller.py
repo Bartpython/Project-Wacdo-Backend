@@ -11,6 +11,7 @@ from fastapi import HTTPException, status
 
 # select : sert à construire une requête de lecture (comme SELECT en SQL)
 from sqlalchemy import select
+from sqlalchemy.exc import IntegrityError
 
 # Session : le type de l'objet "db" (la conversation avec la base)
 from sqlalchemy.orm import Session
@@ -118,11 +119,18 @@ def modifier_produit(db: Session, product_id: int, donnees: ProductUpdate) -> Pr
     return produit
 
 
-# SUPPRIMER : enlever un produit
+
 def supprimer_produit(db: Session, product_id: int) -> None:
     # On récupère le produit (renvoie une 404 s'il n'existe pas)
     produit = obtenir_produit(db, product_id)
-    # On prépare la suppression
+    # On prépare la suppression du produit
     db.delete(produit)
-    # On valide : DELETE FROM products WHERE id = ...
-    db.commit()
+    try:
+        db.commit()
+    except IntegrityError:
+        # Un menu utilise encore ce produit (produit principal ou réponse) → clé étrangère, 23503
+        db.rollback()
+        raise HTTPException(
+            status_code=status.HTTP_409_CONFLICT,
+            detail="Impossible de supprimer ce produit : il est utilisé dans un menu",
+        )
