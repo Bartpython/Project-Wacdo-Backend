@@ -33,7 +33,6 @@ from app.routes.category_routes import router as category_router
 # Le routeur des produits (toutes les routes /products), renommé product_router
 from app.routes.product_routes import router as product_router
 
-
 # ------------------------------------------------------------
 # 2. CRÉATION DE L'APPLICATION
 # ------------------------------------------------------------
