@@ -126,22 +126,22 @@ def modifier_categorie(db: Session, category_id: int, donnees: CategoryUpdate) -
 
 # SUPPRIMER : enlever une catégorie (seulement si elle ne contient plus de produits)
 def supprimer_categorie(db: Session, category_id: int) -> None:
+    # On récupère la catégorie (renvoie une 404 si elle n'existe pas)
     categorie = obtenir_categorie(db, category_id)
-    # La catégorie doit exister (sinon 404).
 
+    # On prépare la suppression
     db.delete(categorie)
-    # On prépare la suppression.
 
+    # On essaie de valider : DELETE FROM categories WHERE id = ...
     try:
         db.commit()
-        # On essaie de valider : DELETE FROM categories WHERE id = ...
+    # Si PostgreSQL refuse parce que des produits utilisent encore cette catégorie
+    # (la clé étrangère de products l'en empêche)...
     except IntegrityError:
-        # Si PostgreSQL refuse parce que des produits utilisent encore cette catégorie
-        # (clé étrangère, erreur 23503)…
+        # ...on annule...
         db.rollback()
-        # …on annule…
+        # ...et on renvoie une erreur 409 "conflit" avec un message clair
         raise HTTPException(
             status_code=status.HTTP_409_CONFLICT,
             detail="Impossible de supprimer cette catégorie : elle contient encore des produits",
         )
-        # …et on renvoie 409 Conflict avec un message clair.
