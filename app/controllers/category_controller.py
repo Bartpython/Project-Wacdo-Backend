@@ -124,12 +124,24 @@ def modifier_categorie(db: Session, category_id: int, donnees: CategoryUpdate) -
     return categorie
 
 
-# SUPPRIMER : enlever une catégorie
-# "-> None" veut dire que la fonction ne renvoie rien
+# SUPPRIMER : enlever une catégorie (seulement si elle ne contient plus de produits)
 def supprimer_categorie(db: Session, category_id: int) -> None:
-    # On récupère la catégorie (renvoie une 404 si elle n'existe pas)
     categorie = obtenir_categorie(db, category_id)
-    # On prépare la suppression
+    # La catégorie doit exister (sinon 404).
+
     db.delete(categorie)
-    # On valide : la ligne est vraiment supprimée de la base
-    db.commit()
+    # On prépare la suppression.
+
+    try:
+        db.commit()
+        # On essaie de valider : DELETE FROM categories WHERE id = ...
+    except IntegrityError:
+        # Si PostgreSQL refuse parce que des produits utilisent encore cette catégorie
+        # (clé étrangère, erreur 23503)…
+        db.rollback()
+        # …on annule…
+        raise HTTPException(
+            status_code=status.HTTP_409_CONFLICT,
+            detail="Impossible de supprimer cette catégorie : elle contient encore des produits",
+        )
+        # …et on renvoie 409 Conflict avec un message clair.

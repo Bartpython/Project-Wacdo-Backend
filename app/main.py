@@ -79,7 +79,7 @@ app.add_middleware(
 app.include_router(category_router)
 app.include_router(product_router)
 
-# Plus tard, on ajoutera ici les autres routeurs (produits, commandes, utilisateurs...)
+# (menus, commandes, utilisateurs...)
 
 
 # ------------------------------------------------------------
