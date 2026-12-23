@@ -1,10 +1,18 @@
 from decimal import Decimal
+from typing import TYPE_CHECKING
 
-# Decimal = nombre à virgule exact, pour les prix (comme dans Product).
+# TYPE_CHECKING vaut False quand le programme tourne, True seulement pour VS Code.
 from sqlalchemy import CheckConstraint, ForeignKey, Numeric, String, Text
-from sqlalchemy.orm import Mapped, mapped_column
+from sqlalchemy.orm import Mapped, mapped_column, relationship
 
+# relationship : nouveau !
 from app.database import Base
+
+if TYPE_CHECKING:
+    from app.models.menu_option import MenuOption
+    # Import réservé à VS Code (pour l'autocomplétion).
+    # Sans ce "if", menu.py importerait menu_option.py, qui importerait menu.py…
+    # une boucle d'imports (import circulaire) qui fait planter Python.
 
 
 class Menu(Base):
@@ -39,3 +47,16 @@ class Menu(Base):
     # LA CLÉ ÉTRANGÈRE : INTEGER NOT NULL REFERENCES products(id)
     # Le burger (ou wrap…) au cœur du menu.
     # "products.id" = nom de la TABLE products, colonne id.
+
+    options: Mapped[list["MenuOption"]] = relationship(
+        back_populates="menu",
+        cascade="all, delete-orphan",
+        order_by="MenuOption.id",
+    )
+    # PAS une colonne : un raccourci Python vers les questions du menu.
+    # list[...] : un menu a PLUSIEURS questions → une liste.
+    # "MenuOption" entre guillemets : la classe est dans un autre fichier.
+    # back_populates="menu" : le chemin retour s'appelle option.menu (voir menu_option.py).
+    # cascade="all, delete-orphan" : quand on supprime ou enregistre le menu,
+    #   SQLAlchemy fait pareil pour ses questions (le pendant Python de ondelete="CASCADE").
+    # order_by : les questions arrivent dans l'ordre de création (Taille, Accompagnement, Boisson).

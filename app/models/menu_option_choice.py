@@ -1,11 +1,13 @@
 from decimal import Decimal
+from typing import TYPE_CHECKING
 
 from sqlalchemy import CheckConstraint, ForeignKey, Numeric, String, UniqueConstraint
-
-# UniqueConstraint : nouveau ! Interdit les doublons sur un GROUPE de colonnes.
-from sqlalchemy.orm import Mapped, mapped_column
+from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from app.database import Base
+
+if TYPE_CHECKING:
+    from app.models.menu_option import MenuOption
 
 
 class MenuOptionChoice(Base):
@@ -52,3 +54,6 @@ class MenuOptionChoice(Base):
     )
     # NUMERIC(6,2) NOT NULL DEFAULT 0 : le supplément (ex. +2,00 € pour Maxi Best Of)
     # Decimal(0) : un zéro EXACT (un entier n'a pas besoin de guillemets).
+
+    option: Mapped["MenuOption"] = relationship(back_populates="choices")
+    # Le chemin RETOUR : depuis une réponse, on remonte à SA question.

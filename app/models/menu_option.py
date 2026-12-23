@@ -1,8 +1,13 @@
+from typing import TYPE_CHECKING
+
 from sqlalchemy import CheckConstraint, ForeignKey, String
-from sqlalchemy.orm import Mapped, mapped_column
+from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from app.database import Base
 
+if TYPE_CHECKING:
+    from app.models.menu import Menu
+    from app.models.menu_option_choice import MenuOptionChoice
 
 class MenuOption(Base):
     __tablename__ = "menu_options"
@@ -33,3 +38,13 @@ class MenuOption(Base):
 
     max_choices: Mapped[int] = mapped_column(default=1, server_default="1")
     # INTEGER NOT NULL DEFAULT 1 : combien de réponses maximum
+
+    menu: Mapped["Menu"] = relationship(back_populates="options")
+    # Le chemin RETOUR : depuis une question, on remonte à SON menu (un seul → pas de list).
+
+    choices: Mapped[list["MenuOptionChoice"]] = relationship(
+        back_populates="option",
+        cascade="all, delete-orphan",
+        order_by="MenuOptionChoice.id",
+    )
+    # Le chemin ALLER : les réponses possibles de cette question.
