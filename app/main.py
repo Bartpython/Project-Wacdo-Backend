@@ -29,6 +29,7 @@ from app.database import engine
 
 # Le routeur des catégories (toutes les routes /categories), renommé category_router
 from app.routes.category_routes import router as category_router
+from app.routes.product_routes import router as product_router
 
 # ------------------------------------------------------------
 # 2. CRÉATION DE L'APPLICATION
@@ -76,6 +77,7 @@ app.add_middleware(
 # toutes ses routes (/categories, /categories/{id}...) deviennent disponibles.
 # Important : on ne le fait qu'UNE seule fois, sinon les routes seraient enregistrées en double.
 app.include_router(category_router)
+app.include_router(product_router)
 
 # Plus tard, on ajoutera ici les autres routeurs (produits, commandes, utilisateurs...)
 
