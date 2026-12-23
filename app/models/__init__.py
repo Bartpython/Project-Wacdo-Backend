@@ -5,7 +5,8 @@
 # pour qu'Alembic les trouve quand il fait "import app.models".
 # ============================================================
 
-# On importe le modèle Category pour qu'il soit enregistré dans Base.metadata
+# On importe chaque modèle pour qu'il soit enregistré dans Base.metadata
+# (Base.metadata = la liste de toutes nos tables, utilisée par Alembic)
 from app.models.category import Category
 from app.models.product import Product
 
