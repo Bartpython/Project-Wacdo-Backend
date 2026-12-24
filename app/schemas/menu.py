@@ -76,9 +76,9 @@ class MenuCreate(BaseModel):
     image_url: str | None = Field(default=None, max_length=255)
     is_available: bool = True
     main_product_id: int
-    options: list[MenuOptionCreate] = []
+    options: list[MenuOptionCreate] = Field(default_factory=list)
     # Les questions sont envoyées DANS le menu. Liste vide par défaut.
-    # (Avec Pydantic, "= []" ne pose pas de problème : chaque menu reçoit sa propre liste.)
+    # default_factory=list : Pydantic FABRIQUE une liste vide neuve pour chaque menu.
 
 
 class MenuUpdate(BaseModel):
@@ -103,5 +103,6 @@ class MenuRead(BaseModel):
     image_url: str | None
     is_available: bool
     main_product_id: int
-    options: list[MenuOptionRead] = Field(default_factory=list)
-    # default_factory=list : Pydantic FABRIQUE une liste vide neuve pour chaque menu.
+    options: list[MenuOptionRead]
+    # Pydantic lit menu.options (la RELATION) et transforme chaque question.
+    # Pas de valeur par défaut : la relation donne toujours une liste (vide si aucune question).
