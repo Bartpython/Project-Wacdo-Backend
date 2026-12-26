@@ -6,6 +6,9 @@
 # "os" est un module de Python qui permet de lire les variables d'environnement
 import os
 
+# Iterator : le type d'une fonction qui "prête" des valeurs avec yield (comme get_db)
+from collections.abc import Iterator
+
 # Annotated permet d'ajouter une information en plus à un type (ici : "fourni par Depends")
 from typing import Annotated
 
@@ -26,7 +29,14 @@ from sqlalchemy.orm import DeclarativeBase, Session, sessionmaker
 # On charge le fichier .env (il contient les infos secrètes, il n'est PAS envoyé sur GitHub)
 load_dotenv()
 # On récupère l'adresse de la base, par exemple : postgresql+psycopg://user:motdepasse@localhost/wacdo
-DATABASE_URL = os.getenv("DATABASE_URL")
+# os.getenv renvoie None si la variable n'existe pas : le type est donc "str | None"
+_url = os.getenv("DATABASE_URL")
+# Si le .env est absent ou incomplet, on s'arrête tout de suite avec un message clair
+# (sinon create_engine planterait plus loin avec une erreur difficile à comprendre)
+if _url is None:
+    raise RuntimeError("DATABASE_URL est manquante : vérifie le fichier .env")
+# Ici, on est sûr que c'est du texte : DATABASE_URL est de type "str" (plus de None possible)
+DATABASE_URL: str = _url
 
 # 2. Le "moteur" : la connexion à PostgreSQL
 # On crée le moteur à partir de l'adresse de la base
@@ -46,7 +56,8 @@ class Base(DeclarativeBase):
 
 
 # 5. Donne une session à une route, puis la ferme toujours à la fin
-def get_db():
+# "-> Iterator[Session]" : la fonction prête (yield) une Session
+def get_db() -> Iterator[Session]:
     # On ouvre une nouvelle session (une nouvelle conversation avec la base)
     db = SessionLocal()
     # "try" : on essaie d'exécuter le bloc suivant
