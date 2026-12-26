@@ -15,7 +15,8 @@ from decimal import Decimal
 # BaseModel : la classe mère de tous les schémas
 # ConfigDict : sert à régler des options du schéma
 # Field : sert à ajouter des règles sur un champ (longueur, valeur minimum...)
-from pydantic import BaseModel, ConfigDict, Field
+# field_validator : une vérification sur un ou plusieurs champs, écrite par nous
+from pydantic import BaseModel, ConfigDict, Field, field_validator
 
 
 # Ce que le back-office envoie pour CRÉER un produit (POST)
@@ -39,19 +40,29 @@ class ProductCreate(BaseModel):
 # Ce que le back-office envoie pour MODIFIER un produit (PATCH)
 # Avec PATCH, on n'envoie QUE les champs à changer : ils sont donc tous facultatifs.
 # Les règles sont les mêmes que pour la création.
+# Champ pas envoyé = on n'y touche pas ; champ facultatif envoyé à null = on l'EFFACE.
 class ProductUpdate(BaseModel):
     # Le nom : du texte OU rien
     name: str | None = Field(default=None, min_length=1, max_length=100)
-    # La description : du texte OU rien
+    # La description : du texte OU null (null = on efface la description)
     description: str | None = None
     # Le prix : un nombre plus grand que 0 OU rien
     price: Decimal | None = Field(default=None, gt=0, max_digits=6, decimal_places=2)
-    # L'URL de l'image : du texte OU rien
+    # L'URL de l'image : du texte OU null (null = on enlève l'image)
     image_url: str | None = Field(default=None, max_length=255)
     # Disponible : vrai, faux OU rien
     is_available: bool | None = None
     # Le numéro de catégorie : un nombre OU rien
     category_id: int | None = None
+
+    # Ces champs sont obligatoires en base (NOT NULL) : on refuse qu'on les mette à null (→ 422).
+    # Le validateur ne tourne QUE si le champ a été envoyé.
+    @field_validator("name", "price", "is_available", "category_id")
+    @classmethod
+    def refuser_null(cls, valeur: str | Decimal | bool | int | None) -> str | Decimal | bool | int:
+        if valeur is None:
+            raise ValueError("ce champ ne peut pas être null")
+        return valeur
 
 
 # Ce que l'API RENVOIE (GET, et réponse après POST ou PATCH)
