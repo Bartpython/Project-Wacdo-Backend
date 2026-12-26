@@ -13,7 +13,8 @@
 # BaseModel : la classe mère de tous les schémas
 # ConfigDict : sert à régler des options du schéma
 # Field : sert à ajouter des règles sur un champ (longueur, valeur minimum...)
-from pydantic import BaseModel, ConfigDict, Field
+# field_validator : une vérification sur un ou plusieurs champs, écrite par nous
+from pydantic import BaseModel, ConfigDict, Field, field_validator
 
 
 # Ce que la borne envoie pour CRÉER une catégorie (POST)
@@ -28,13 +29,27 @@ class CategoryCreate(BaseModel):
 
 # Ce que la borne envoie pour MODIFIER une catégorie (PATCH)
 # Avec PATCH, on n'envoie QUE les champs à changer : ils sont donc tous facultatifs.
+# Le contrôleur distingue "champ pas envoyé" et "champ envoyé à null" (model_dump(exclude_unset=True)) :
+#   {}                    → on ne touche à rien
+#   {"image_url": null}   → on EFFACE l'image
 class CategoryUpdate(BaseModel):
     # "str | None" veut dire : du texte OU rien du tout. default=None : le champ est facultatif
     name: str | None = Field(default=None, min_length=1, max_length=50)
     # Pareil : un nombre OU rien
     display_order: int | None = Field(default=None, ge=0)
-    # L'URL de l'image : du texte OU rien, 255 caractères maximum
+    # L'URL de l'image : du texte OU null (null = on enlève l'image), 255 caractères maximum
     image_url: str | None = Field(default=None, max_length=255)
+
+    # name et display_order sont obligatoires en base (NOT NULL) : on refuse qu'on les mette à null.
+    # Ce validateur ne tourne QUE si le champ a été envoyé (pas envoyé = pas vérifié = pas touché).
+    # @classmethod : la fonction reçoit la classe (cls) et non un objet (self)
+    @field_validator("name", "display_order")
+    @classmethod
+    def refuser_null(cls, valeur: str | int | None) -> str | int:
+        if valeur is None:
+            # → réponse 422 avec ce message
+            raise ValueError("ce champ ne peut pas être null")
+        return valeur
 
 
 # Ce que l'API RENVOIE (GET, et réponse après POST ou PATCH)
