@@ -5,12 +5,15 @@
 # Les routes (dans routes/product_routes.py) appellent ces fonctions.
 # ============================================================
 
-# HTTPException : permet de renvoyer une erreur HTTP (404...)
+# HTTPException : permet de renvoyer une erreur HTTP (404, 409...)
 # status : contient les codes HTTP avec des noms lisibles (ex : status.HTTP_404_NOT_FOUND)
 from fastapi import HTTPException, status
 
 # select : sert à construire une requête de lecture (comme SELECT en SQL)
 from sqlalchemy import select
+
+# IntegrityError : l'erreur levée quand une règle de la base n'est pas respectée
+# (ici : supprimer un produit encore utilisé par un menu)
 from sqlalchemy.exc import IntegrityError
 
 # Session : le type de l'objet "db" (la conversation avec la base)
@@ -90,26 +93,19 @@ def modifier_produit(db: Session, product_id: int, donnees: ProductUpdate) -> Pr
     # On récupère le produit (renvoie une 404 s'il n'existe pas)
     produit = obtenir_produit(db, product_id)
 
-    # Si une nouvelle catégorie a été envoyée...
-    if donnees.category_id is not None:
-        # ...on vérifie qu'elle existe (sinon 404)...
-        obtenir_categorie(db, donnees.category_id)
-        # ...puis on change la catégorie du produit
-        produit.category_id = donnees.category_id
+    # Un dictionnaire avec SEULEMENT les champs envoyés par le client (voir category_controller.py)
+    # Exemple : {"description": null} → {"description": None} : on efface la description
+    changements = donnees.model_dump(exclude_unset=True)
 
-    # Pour chaque champ : s'il a été envoyé (pas None), on remplace l'ancienne valeur
-    if donnees.name is not None:
-        produit.name = donnees.name
-    if donnees.description is not None:
-        produit.description = donnees.description
-    if donnees.price is not None:
-        produit.price = donnees.price
-    if donnees.image_url is not None:
-        produit.image_url = donnees.image_url
-    # Ça marche aussi pour False : False n'est PAS None.
-    # On peut donc rendre un produit indisponible en envoyant {"is_available": false}
-    if donnees.is_available is not None:
-        produit.is_available = donnees.is_available
+    # Si une nouvelle catégorie a été envoyée, on vérifie qu'elle existe (sinon 404)
+    # ("in" : est-ce que la clé "category_id" est dans le dictionnaire ?)
+    if "category_id" in changements:
+        obtenir_categorie(db, changements["category_id"])
+
+    # Pour chaque champ envoyé, on met la nouvelle valeur dans l'objet
+    # (ça marche aussi pour {"is_available": false} : rend le produit indisponible)
+    for champ, valeur in changements.items():
+        setattr(produit, champ, valeur)
 
     # On enregistre les changements dans la base
     db.commit()
@@ -119,18 +115,22 @@ def modifier_produit(db: Session, product_id: int, donnees: ProductUpdate) -> Pr
     return produit
 
 
-
+# SUPPRIMER : enlever un produit (seulement s'il n'est utilisé dans aucun menu)
 def supprimer_produit(db: Session, product_id: int) -> None:
     # On récupère le produit (renvoie une 404 s'il n'existe pas)
     produit = obtenir_produit(db, product_id)
     # On prépare la suppression du produit
     db.delete(produit)
+    # On essaie de valider : DELETE FROM products WHERE id = ...
     try:
         db.commit()
+    # Si un menu utilise encore ce produit (produit principal ou réponse d'une question),
+    # PostgreSQL refuse à cause de la clé étrangère (code d'erreur 23503)...
     except IntegrityError:
-        # Un menu utilise encore ce produit (produit principal ou réponse) → clé étrangère, 23503
+        # ...on annule, puis on renvoie une erreur 409 "conflit" avec un message clair
+        # ("from None" : on remplace l'erreur de la base par la nôtre, sans la mélanger)
         db.rollback()
         raise HTTPException(
             status_code=status.HTTP_409_CONFLICT,
             detail="Impossible de supprimer ce produit : il est utilisé dans un menu",
-        )
+        ) from None
