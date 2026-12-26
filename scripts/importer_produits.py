@@ -30,7 +30,7 @@ def main() -> None:
 
     for nom_categorie, produits in donnees.items():
         if nom_categorie == "menus":
-            print("[--] menus : ignorés (ils auront leur propre table)")
+            print("[--] menus : ignorés (importés par scripts/importer_menus.py)")
             continue
 
         category_id = id_par_nom.get(nom_categorie.lower())
