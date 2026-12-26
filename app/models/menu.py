@@ -1,58 +1,67 @@
+# ============================================================
+# models/menu.py : le MODÈLE Menu.
+# Un modèle = une classe Python qui représente une TABLE de la base de données.
+# Un menu (ex : "Menu Big Mac") a un produit principal (le burger)
+# et plusieurs QUESTIONS (MenuOption) : Taille, Accompagnement, Boisson.
+# ============================================================
+
+# Decimal : un nombre à virgule EXACT (idéal pour l'argent : pas d'arrondi bizarre)
 from decimal import Decimal
+
+# TYPE_CHECKING vaut False quand le programme tourne, True seulement pour VS Code
 from typing import TYPE_CHECKING
 
-# TYPE_CHECKING vaut False quand le programme tourne, True seulement pour VS Code.
+# CheckConstraint : une règle vérifiée par la base ; ForeignKey : une clé étrangère
+# Numeric : un nombre décimal ; String : du texte court (VARCHAR) ; Text : du texte sans limite
 from sqlalchemy import CheckConstraint, ForeignKey, Numeric, String, Text
+
+# Mapped : le type Python d'une colonne ; mapped_column : crée la colonne
+# relationship : un raccourci Python vers les lignes liées d'une autre table (pas une colonne)
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
-# relationship : nouveau !
+# On importe la classe mère Base (définie dans database.py)
 from app.database import Base
 
+# Import réservé à VS Code (pour l'autocomplétion).
+# Sans ce "if", menu.py importerait menu_option.py, qui importerait menu.py…
+# une boucle d'imports (import circulaire) qui fait planter Python.
 if TYPE_CHECKING:
     from app.models.menu_option import MenuOption
-    # Import réservé à VS Code (pour l'autocomplétion).
-    # Sans ce "if", menu.py importerait menu_option.py, qui importerait menu.py…
-    # une boucle d'imports (import circulaire) qui fait planter Python.
 
 
 class Menu(Base):
+    # Le nom de la table dans PostgreSQL (au pluriel, comme dans le MPD)
     __tablename__ = "menus"
-    # Le nom de la table dans PostgreSQL (au pluriel, comme dans le MPD).
 
+    # CHECK (price > 0) : un menu ne peut pas être gratuit.
+    # La virgule finale est obligatoire (c'est un tuple).
     __table_args__ = (
         CheckConstraint("price > 0", name="menus_price_check"),
     )
-    # CHECK (price > 0) : un menu ne peut pas être gratuit.
-    # La virgule finale est obligatoire (c'est un tuple).
 
-    id: Mapped[int] = mapped_column(primary_key=True)
     # SERIAL PRIMARY KEY
+    id: Mapped[int] = mapped_column(primary_key=True)
 
-    name: Mapped[str] = mapped_column(String(100))
     # VARCHAR(100) NOT NULL. Exemple : "Menu Big Mac"
+    name: Mapped[str] = mapped_column(String(100))
 
-    description: Mapped[str | None] = mapped_column(Text)
     # TEXT, facultative (| None)
+    description: Mapped[str | None] = mapped_column(Text)
 
-    price: Mapped[Decimal] = mapped_column(Numeric(6, 2))
     # NUMERIC(6,2) NOT NULL : le prix du menu Best Of
+    price: Mapped[Decimal] = mapped_column(Numeric(6, 2))
 
-    image_url: Mapped[str | None] = mapped_column(String(255))
     # VARCHAR(255), facultative
+    image_url: Mapped[str | None] = mapped_column(String(255))
 
-    is_available: Mapped[bool] = mapped_column(default=True, server_default="true")
     # BOOLEAN NOT NULL DEFAULT TRUE
+    is_available: Mapped[bool] = mapped_column(default=True, server_default="true")
 
-    main_product_id: Mapped[int] = mapped_column(ForeignKey("products.id"))
     # LA CLÉ ÉTRANGÈRE : INTEGER NOT NULL REFERENCES products(id)
     # Le burger (ou wrap…) au cœur du menu.
     # "products.id" = nom de la TABLE products, colonne id.
+    main_product_id: Mapped[int] = mapped_column(ForeignKey("products.id"))
 
-    options: Mapped[list["MenuOption"]] = relationship(
-        back_populates="menu",
-        cascade="all, delete-orphan",
-        order_by="MenuOption.id",
-    )
     # PAS une colonne : un raccourci Python vers les questions du menu.
     # list[...] : un menu a PLUSIEURS questions → une liste.
     # "MenuOption" entre guillemets : la classe est dans un autre fichier.
@@ -60,3 +69,8 @@ class Menu(Base):
     # cascade="all, delete-orphan" : quand on supprime ou enregistre le menu,
     #   SQLAlchemy fait pareil pour ses questions (le pendant Python de ondelete="CASCADE").
     # order_by : les questions arrivent dans l'ordre de création (Taille, Accompagnement, Boisson).
+    options: Mapped[list["MenuOption"]] = relationship(
+        back_populates="menu",
+        cascade="all, delete-orphan",
+        order_by="MenuOption.id",
+    )
