@@ -73,12 +73,13 @@ def creer_categorie(db: Session, donnees: CategoryCreate) -> Category:
         # ...on annule tout ce qui était en cours dans la session
         db.rollback()
         # ...et on renvoie une erreur au client
+        # "from None" : on remplace l'erreur de la base par la nôtre, sans les mélanger
         raise HTTPException(
             # Code 409 = "conflit" (la donnée existe déjà)
             status_code=status.HTTP_409_CONFLICT,
             # Le message d'erreur
             detail="Une catégorie porte déjà ce nom",
-        )
+        ) from None
     # On recharge l'objet depuis la base pour récupérer l'id créé automatiquement
     db.refresh(categorie)
     # On renvoie la catégorie créée
@@ -90,18 +91,16 @@ def modifier_categorie(db: Session, category_id: int, donnees: CategoryUpdate) -
     # On récupère la catégorie (renvoie une 404 si elle n'existe pas)
     categorie = obtenir_categorie(db, category_id)
 
-    # Si un nouveau nom a été envoyé...
-    if donnees.name is not None:
-        # ...on remplace l'ancien nom
-        categorie.name = donnees.name
-    # Si un nouvel ordre d'affichage a été envoyé...
-    if donnees.display_order is not None:
-        # ...on remplace l'ancien ordre
-        categorie.display_order = donnees.display_order
-    # Si une nouvelle URL d'image a été envoyée...
-    if donnees.image_url is not None:
-        # ...on remplace l'ancienne URL
-        categorie.image_url = donnees.image_url
+    # model_dump(exclude_unset=True) : un dictionnaire avec SEULEMENT les champs envoyés par le client.
+    #   {}                    → {}                    (rien à changer)
+    #   {"image_url": null}   → {"image_url": None}   (on efface l'image)
+    #   {"name": "Burgers"}   → {"name": "Burgers"}
+    changements = donnees.model_dump(exclude_unset=True)
+
+    # Pour chaque champ envoyé, on met la nouvelle valeur dans l'objet
+    for champ, valeur in changements.items():
+        # setattr(categorie, "name", "Burgers") revient à écrire : categorie.name = "Burgers"
+        setattr(categorie, champ, valeur)
 
     # On essaie d'enregistrer les changements
     try:
@@ -117,7 +116,7 @@ def modifier_categorie(db: Session, category_id: int, donnees: CategoryUpdate) -
             status_code=status.HTTP_409_CONFLICT,
             # Le message d'erreur
             detail="Une catégorie porte déjà ce nom",
-        )
+        ) from None
     # On recharge l'objet pour avoir les valeurs à jour
     db.refresh(categorie)
     # On renvoie la catégorie modifiée
@@ -144,4 +143,4 @@ def supprimer_categorie(db: Session, category_id: int) -> None:
         raise HTTPException(
             status_code=status.HTTP_409_CONFLICT,
             detail="Impossible de supprimer cette catégorie : elle contient encore des produits",
-        )
+        ) from None
