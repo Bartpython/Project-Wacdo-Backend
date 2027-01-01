@@ -25,6 +25,7 @@ from app.controllers.product_controller import obtenir_produit
 from app.models.menu import Menu
 from app.models.menu_option import MenuOption
 from app.models.menu_option_choice import MenuOptionChoice
+from app.models.order_item import OrderItem
 
 # Les schémas qui décrivent les données reçues
 from app.schemas.menu import MenuCreate, MenuOptionCreate, MenuUpdate
@@ -78,7 +79,13 @@ def _enregistrer(db: Session) -> None:
             detail="Un même produit apparaît deux fois dans une question",
         ) from None
 
-
+# Vrai si le menu est dans au moins une commande.
+def _menu_deja_commande(db: Session, menu_id: int) -> bool:
+    # SELECT id FROM order_items WHERE menu_id = ... LIMIT 1
+    # .limit(1) : une seule ligne suffit pour savoir s'il y en a au moins une.
+    requete = select(OrderItem.id).where(OrderItem.menu_id == menu_id).limit(1)
+    # db.scalar renvoie la valeur trouvée, ou None s'il n'y a aucune ligne.
+    return db.scalar(requete) is not None
 # ---------------------------------------------------------------------
 # Les 5 actions
 # ---------------------------------------------------------------------
@@ -132,6 +139,13 @@ def modifier_menu(db: Session, menu_id: int, donnees: MenuUpdate) -> Menu:
     changements.pop("options", None)
     # null est refusé par le schéma : "pas None" veut donc dire "envoyé" ([] compris)
     if donnees.options is not None:
+        # US20 : un menu déjà commandé garde ses questions et ses réponses,
+        # car les commandes pointent vers ces réponses (ex. "Maxi Best Of").
+        if _menu_deja_commande(db, menu.id):
+            raise HTTPException(
+                status_code=status.HTTP_409_CONFLICT,
+                detail="Impossible de modifier les questions de ce menu : il a déjà été commandé",
+            )
         # On REMPLACE la liste : les anciennes questions deviennent "orphelines"
         # → delete-orphan les supprime (avec leurs réponses).
         menu.options = _construire_options(db, donnees.options)
