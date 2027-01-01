@@ -6,7 +6,7 @@
 #   1. Les imports (toujours en haut du fichier)
 #   2. La création de l'application FastAPI
 #   3. Le CORS (quels sites ont le droit d'appeler l'API)
-#   4. Le branchement des routeurs (les groupes de routes : catégories, produits, menus)
+#   4. Le branchement des routeurs (les groupes de routes : catégories, produits, menus, commandes)
 #   5. Les routes simples (accueil, test de la base)
 # ============================================================
 
@@ -32,6 +32,8 @@ from app.routes.category_routes import router as category_router
 
 # Le routeur des menus (toutes les routes /menus), renommé menu_router
 from app.routes.menu_routes import router as menu_router
+
+# Le routeur des commandes (toutes les routes /orders), renommé order_router
 from app.routes.order_routes import router as order_router
 
 # Le routeur des produits (toutes les routes /products), renommé product_router
@@ -87,12 +89,12 @@ app.add_middleware(
 app.include_router(category_router)
 # Les routes des produits : /products...
 app.include_router(product_router)
-# Les routes des commandes : /orders...
-app.include_router(order_router)
 # Les routes des menus : /menus...
 app.include_router(menu_router)
+# Les routes des commandes : /orders...
+app.include_router(order_router)
 
-# Plus tard, on ajoutera ici les autres routeurs (commandes, utilisateurs...)
+# Plus tard, on ajoutera ici les autres routeurs (utilisateurs...)
 
 
 # ------------------------------------------------------------
