@@ -18,6 +18,9 @@ from decimal import Decimal
 # Self : "le type de la classe elle-même" (sert pour ce que renvoient les validateurs)
 from typing import Literal, Self
 
+# BaseModel : la classe mère des schémas ; ConfigDict : les options du schéma
+# Field : des règles sur un champ (minimum, modèle de texte...)
+# model_validator : une vérification qui regarde PLUSIEURS champs à la fois
 from pydantic import BaseModel, ConfigDict, Field, model_validator
 
 # =====================================================================
@@ -82,6 +85,7 @@ class OrderCreate(BaseModel):
 # =====================================================================
 
 
+# Ce que l'API RENVOIE pour UN choix du client
 class OrderItemChoiceRead(BaseModel):
     model_config = ConfigDict(from_attributes=True)
 
@@ -91,6 +95,7 @@ class OrderItemChoiceRead(BaseModel):
     extra_price: Decimal
 
 
+# Ce que l'API RENVOIE pour UNE ligne de la commande
 class OrderItemRead(BaseModel):
     model_config = ConfigDict(from_attributes=True)
 
@@ -105,6 +110,7 @@ class OrderItemRead(BaseModel):
     choices: list[OrderItemChoiceRead]
 
 
+# Ce que l'API RENVOIE pour une commande complète (avec ses lignes et leurs choix)
 class OrderRead(BaseModel):
     model_config = ConfigDict(from_attributes=True)
 
