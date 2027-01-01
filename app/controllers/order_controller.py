@@ -1,6 +1,7 @@
 # ============================================================
 # controllers/order_controller.py : la LOGIQUE des commandes.
-# Pour l'instant : créer une commande passée à la borne.
+# Les actions : lister, obtenir, créer une commande passée à la borne,
+# puis la faire avancer : préparer, livrer.
 # Les routes (dans routes/order_routes.py) appellent ces fonctions.
 #
 # Règle d'or : la borne n'envoie AUCUN prix.
@@ -39,7 +40,7 @@ from app.models.order_item import OrderItem
 from app.models.order_item_choice import OrderItemChoice
 from app.models.product import Product
 
-# Le schéma qui décrit les données reçues
+# Les schémas qui décrivent les données reçues
 from app.schemas.order import OrderCreate, OrderItemCreate
 
 # Le supplément pour une boisson en 50 cl (texte de la borne : « +0.50€ pour le format 50 Cl »)
@@ -48,6 +49,7 @@ SUPPLEMENT_50CL = Decimal("0.50")
 
 # Le nom de la catégorie des boissons (comparé en minuscules : "Boissons" = "boissons")
 CATEGORIE_BOISSONS = "boissons"
+
 # "Quand tu charges des commandes, charge AUSSI leurs lignes, ET les choix de ces lignes."
 # Écrit une seule fois, réutilisé dans lister et obtenir (comme dans menu_controller.py).
 CHARGER_TOUT = selectinload(Order.items).selectinload(OrderItem.choices)
@@ -180,9 +182,28 @@ def _prochain_numero(db: Session) -> str:
     return f"{suivant:03d}"
 
 
+# Vérifie l'étape actuelle, puis passe à l'étape suivante.
+# Sert à préparer ET à livrer (le même code, écrit une seule fois).
+def _passer_au_statut(db: Session, order_id: int, statut_attendu: str, nouveau_statut: str) -> Order:
+    # La commande complète (sinon 404)
+    commande = obtenir_commande(db, order_id)
+    # Pas à la bonne étape → 409 (ex. livrer une commande pas encore préparée)
+    if commande.status != statut_attendu:
+        raise HTTPException(
+            status_code=status.HTTP_409_CONFLICT,
+            detail=(
+                f"Commande {commande.order_number} : statut « {commande.status} », "
+                f"il faut « {statut_attendu} » pour passer à « {nouveau_statut} »"
+            ),
+        )
+    commande.status = nouveau_statut
+    return commande
+
+
 # ---------------------------------------------------------------------
 # Les actions
 # ---------------------------------------------------------------------
+
 # LISTER : les commandes, filtrées par statut si on en donne un,
 # de la plus ancienne heure de livraison à la plus récente
 def lister_commandes(db: Session, statut: str | None = None) -> list[Order]:
@@ -201,6 +222,8 @@ def obtenir_commande(db: Session, order_id: int) -> Order:
     if commande is None:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Commande introuvable")
     return commande
+
+
 # CRÉER : une commande passée à la borne, avec ses lignes et leurs choix, en une fois
 def creer_commande(db: Session, donnees: OrderCreate) -> Order:
     # 1. On fabrique chaque ligne (toutes les vérifications sont faites ici)
@@ -243,23 +266,6 @@ def creer_commande(db: Session, donnees: OrderCreate) -> Order:
             detail="La commande n'a pas pu être enregistrée, merci de la renvoyer",
         ) from None
     db.refresh(commande)
-    return commande
-
-# Fonction interne : vérifie l'étape actuelle, puis passe à l'étape suivante.
-# Sert à préparer ET à livrer (le même code, écrit une seule fois).
-def _passer_au_statut(db: Session, order_id: int, statut_attendu: str, nouveau_statut: str) -> Order:
-    # La commande complète (sinon 404)
-    commande = obtenir_commande(db, order_id)
-    # Pas à la bonne étape → 409 (ex. livrer une commande pas encore préparée)
-    if commande.status != statut_attendu:
-        raise HTTPException(
-            status_code=status.HTTP_409_CONFLICT,
-            detail=(
-                f"Commande {commande.order_number} : statut « {commande.status} », "
-                f"il faut « {statut_attendu} » pour passer à « {nouveau_statut} »"
-            ),
-        )
-    commande.status = nouveau_statut
     return commande
 
 
