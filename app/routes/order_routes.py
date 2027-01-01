@@ -51,6 +51,7 @@ def obtenir(order_id: int, db: SessionDep):
 def creer(donnees: OrderCreate, db: SessionDep):
     return order_controller.creer_commande(db, donnees)
 
+
 # PATCH /orders/3/prepare → la commande passe de "en_attente" à "preparee" (409 sinon)
 @router.patch("/{order_id}/prepare", response_model=OrderRead)
 def preparer(order_id: int, db: SessionDep):
