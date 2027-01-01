@@ -153,4 +153,13 @@ def modifier_menu(db: Session, menu_id: int, donnees: MenuUpdate) -> Menu:
 def supprimer_menu(db: Session, menu_id: int) -> None:
     menu = obtenir_menu(db, menu_id)
     db.delete(menu)
-    db.commit()
+    try:
+        db.commit()
+    # Si le menu (ou une de ses réponses) est dans une commande,
+    # PostgreSQL refuse à cause de la clé étrangère (US21) : une commande garde son menu.
+    except IntegrityError:
+        db.rollback()
+        raise HTTPException(
+            status_code=status.HTTP_409_CONFLICT,
+            detail="Impossible de supprimer ce menu : il a déjà été commandé",
+        ) from None

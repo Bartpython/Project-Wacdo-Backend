@@ -124,7 +124,7 @@ def supprimer_produit(db: Session, product_id: int) -> None:
     # On essaie de valider : DELETE FROM products WHERE id = ...
     try:
         db.commit()
-    # Si un menu utilise encore ce produit (produit principal ou réponse d'une question),
+    # Si un menu ou une commande utilise encore ce produit,
     # PostgreSQL refuse à cause de la clé étrangère (code d'erreur 23503)...
     except IntegrityError:
         # ...on annule, puis on renvoie une erreur 409 "conflit" avec un message clair
@@ -132,5 +132,5 @@ def supprimer_produit(db: Session, product_id: int) -> None:
         db.rollback()
         raise HTTPException(
             status_code=status.HTTP_409_CONFLICT,
-            detail="Impossible de supprimer ce produit : il est utilisé dans un menu",
+            detail="Impossible de supprimer ce produit : il est utilisé dans un menu ou une commande",
         ) from None
