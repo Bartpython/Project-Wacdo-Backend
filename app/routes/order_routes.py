@@ -50,3 +50,14 @@ def obtenir(order_id: int, db: SessionDep):
 @router.post("", response_model=OrderRead, status_code=status.HTTP_201_CREATED)
 def creer(donnees: OrderCreate, db: SessionDep):
     return order_controller.creer_commande(db, donnees)
+
+# PATCH /orders/3/prepare → la commande passe de "en_attente" à "preparee" (409 sinon)
+@router.patch("/{order_id}/prepare", response_model=OrderRead)
+def preparer(order_id: int, db: SessionDep):
+    return order_controller.preparer_commande(db, order_id)
+
+
+# PATCH /orders/3/deliver → la commande passe de "preparee" à "livree" (409 sinon)
+@router.patch("/{order_id}/deliver", response_model=OrderRead)
+def livrer(order_id: int, db: SessionDep):
+    return order_controller.livrer_commande(db, order_id)

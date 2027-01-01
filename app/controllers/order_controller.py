@@ -244,3 +244,39 @@ def creer_commande(db: Session, donnees: OrderCreate) -> Order:
         ) from None
     db.refresh(commande)
     return commande
+
+# Fonction interne : vérifie l'étape actuelle, puis passe à l'étape suivante.
+# Sert à préparer ET à livrer (le même code, écrit une seule fois).
+def _passer_au_statut(db: Session, order_id: int, statut_attendu: str, nouveau_statut: str) -> Order:
+    # La commande complète (sinon 404)
+    commande = obtenir_commande(db, order_id)
+    # Pas à la bonne étape → 409 (ex. livrer une commande pas encore préparée)
+    if commande.status != statut_attendu:
+        raise HTTPException(
+            status_code=status.HTTP_409_CONFLICT,
+            detail=(
+                f"Commande {commande.order_number} : statut « {commande.status} », "
+                f"il faut « {statut_attendu} » pour passer à « {nouveau_statut} »"
+            ),
+        )
+    commande.status = nouveau_statut
+    return commande
+
+
+# PRÉPARER : en_attente → preparee, et on note l'heure
+def preparer_commande(db: Session, order_id: int) -> Order:
+    commande = _passer_au_statut(db, order_id, "en_attente", "preparee")
+    # func.now() : l'heure donnée par PostgreSQL au moment de l'enregistrement
+    commande.prepared_at = func.now()
+    db.commit()
+    db.refresh(commande)
+    return commande
+
+
+# LIVRER : preparee → livree, et on note l'heure
+def livrer_commande(db: Session, order_id: int) -> Order:
+    commande = _passer_au_statut(db, order_id, "preparee", "livree")
+    commande.delivered_at = func.now()
+    db.commit()
+    db.refresh(commande)
+    return commande
