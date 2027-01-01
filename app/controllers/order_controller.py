@@ -23,7 +23,8 @@ from sqlalchemy import func, select
 from sqlalchemy.exc import IntegrityError
 
 # Session : le type de l'objet "db" (la conversation avec la base)
-from sqlalchemy.orm import Session
+# selectinload : charge les lignes et leurs choix en même temps que les commandes
+from sqlalchemy.orm import Session, selectinload
 
 # On RÉUTILISE : renvoie le menu complet (questions + réponses), ou lève 404 "Menu introuvable"
 from app.controllers.menu_controller import obtenir_menu
@@ -47,6 +48,9 @@ SUPPLEMENT_50CL = Decimal("0.50")
 
 # Le nom de la catégorie des boissons (comparé en minuscules : "Boissons" = "boissons")
 CATEGORIE_BOISSONS = "boissons"
+# "Quand tu charges des commandes, charge AUSSI leurs lignes, ET les choix de ces lignes."
+# Écrit une seule fois, réutilisé dans lister et obtenir (comme dans menu_controller.py).
+CHARGER_TOUT = selectinload(Order.items).selectinload(OrderItem.choices)
 
 
 # ---------------------------------------------------------------------
@@ -179,7 +183,24 @@ def _prochain_numero(db: Session) -> str:
 # ---------------------------------------------------------------------
 # Les actions
 # ---------------------------------------------------------------------
+# LISTER : les commandes, filtrées par statut si on en donne un,
+# de la plus ancienne heure de livraison à la plus récente
+def lister_commandes(db: Session, statut: str | None = None) -> list[Order]:
+    requete = select(Order).options(CHARGER_TOUT)
+    # Pas de statut → toutes les commandes ; un statut → seulement celles-là
+    if statut is not None:
+        requete = requete.where(Order.status == statut)
+    # Tri par heure de livraison ; à heure égale, par id (ordre d'arrivée)
+    requete = requete.order_by(Order.delivery_time, Order.id)
+    return list(db.scalars(requete).all())
 
+
+# OBTENIR : une commande complète par son id (sinon 404)
+def obtenir_commande(db: Session, order_id: int) -> Order:
+    commande = db.get(Order, order_id, options=[CHARGER_TOUT])
+    if commande is None:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Commande introuvable")
+    return commande
 # CRÉER : une commande passée à la borne, avec ses lignes et leurs choix, en une fois
 def creer_commande(db: Session, donnees: OrderCreate) -> Order:
     # 1. On fabrique chaque ligne (toutes les vérifications sont faites ici)
