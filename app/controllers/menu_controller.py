@@ -79,6 +79,7 @@ def _enregistrer(db: Session) -> None:
             detail="Un même produit apparaît deux fois dans une question",
         ) from None
 
+
 # Vrai si le menu est dans au moins une commande.
 def _menu_deja_commande(db: Session, menu_id: int) -> bool:
     # SELECT id FROM order_items WHERE menu_id = ... LIMIT 1
@@ -86,6 +87,8 @@ def _menu_deja_commande(db: Session, menu_id: int) -> bool:
     requete = select(OrderItem.id).where(OrderItem.menu_id == menu_id).limit(1)
     # db.scalar renvoie la valeur trouvée, ou None s'il n'y a aucune ligne.
     return db.scalar(requete) is not None
+
+
 # ---------------------------------------------------------------------
 # Les 5 actions
 # ---------------------------------------------------------------------
